@@ -1,12 +1,12 @@
 export const samplePosts = [
   {
-    id: "hello-app-service-builder",
-    title: "Hello from App Service Builder",
-    summary: "How this blog goes from a Git push to a running site without a deployment pipeline.",
+    id: "welcome-to-field-notes",
+    title: "Welcome to Field Notes",
+    summary: "What to expect: short, practical write-ups from building and running small web apps.",
     author: "Blog team",
     publishedAt: "2026-12-10T09:00:00Z",
-    tags: ["builder", "azure"],
-    body: "This blog is deployed with App Service Builder.\n\nPushing to the connected branch builds the Astro site and the small API that reads posts from Azure Cosmos DB.",
+    tags: ["meta", "azure"],
+    body: "Field Notes collects short write-ups from building and running small web apps.\n\nPushing to the connected branch builds the site and the small API that reads posts from Azure Cosmos DB.",
   },
   {
     id: "static-site-plus-api",
@@ -14,8 +14,8 @@ export const samplePosts = [
     summary: "Why the pages are static and the post data comes from a separate /api component.",
     author: "Blog team",
     publishedAt: "2026-12-08T09:00:00Z",
-    tags: ["astro", "architecture"],
-    body: "Builder passes connection settings only to server-side code.\n\nThe Astro pages stay static, and a Node API component reads Cosmos DB with the app's managed identity.",
+    tags: ["web", "architecture"],
+    body: "The platform passes connection settings only to server-side code.\n\nThe pages stay static, and a Node API component reads Cosmos DB with the app's managed identity.",
   },
   {
     id: "managed-identity-no-secrets",

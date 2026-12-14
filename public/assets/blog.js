@@ -68,7 +68,7 @@
     target.replaceChildren(element("p", { className: "state", textContent: "Loading post..." }));
     try {
       const { post } = await getJson(`/api/posts/${encodeURIComponent(slug)}`);
-      document.title = `${post.title} | App Service Builder Blog`;
+      document.title = `${post.title} | Field Notes`;
       const paragraphs = String(post.body ?? "")
         .split(/\n{1,}/)
         .map((text) => text.trim())

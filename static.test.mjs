@@ -46,10 +46,9 @@ test("production pages serve the blog shell and static assets", async () => {
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type"), /text\/html/);
   const html = await response.text();
-  assert.match(html, /<h1[^>]*>App Service Builder Blog<\/h1>/);
+  assert.match(html, /<h1[^>]*>Field Notes<\/h1>/);
   assert.match(html, /data-posts data-limit="3"/);
   assert.match(html, /href="\/blog\/"/);
-  assert.match(html, /https:\/\/builder\.appservice\.azure\.com\/docs\//);
   assert.match(html, /focus-visible|\/_astro\/.*\.css/);
 
   const list = await (await fetch(new URL("/blog/", origin))).text();
@@ -138,7 +137,7 @@ test("blog script renders a post by slug and reports missing posts", async () =>
     respond: () => json({ post: { id: "a-post", title: "A post", body: "One\n\nTwo", publishedAt: "2026-12-01T00:00:00Z" } }),
   });
   assert.deepEqual(requests, ["/api/posts/a-post"]);
-  assert.equal(document.title, "A post | App Service Builder Blog");
+  assert.equal(document.title, "A post | Field Notes");
   assert.equal(post.find("p").filter((node) => /^(One|Two)$/.test(node.textContent)).length, 2);
 
   const missing = new FakeElement("article");

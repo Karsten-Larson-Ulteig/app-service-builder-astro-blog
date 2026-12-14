@@ -14,7 +14,6 @@ const { title, description, current } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
     <title>{title}</title>
     <script src="/assets/blog.js" is:inline defer></script>
@@ -24,20 +23,19 @@ const { title, description, current } = Astro.props;
     <div class="sheet">
       <header>
         <a class="brand" href="/">
-          <img src="/assets/builder.svg" width="30" height="30" alt="" />
-          App Service Builder Blog
+          Field Notes
         </a>
         <nav aria-label="Primary">
           <a href="/" aria-current={current === "home" ? "page" : undefined}>Home</a>
           <a href="/blog/" aria-current={current === "blog" ? "page" : undefined}>All posts</a>
-          <a href="https://builder.appservice.azure.com/docs/">Builder documentation</a>
+
         </nav>
       </header>
       <main id="main">
         <slot />
       </main>
       <footer>
-        <p>Built with <a href="https://astro.build/">Astro</a> and deployed with App Service Builder.</p>
+        <p>© Field Notes</p>
       </footer>
     </div>
   </body>
