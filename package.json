@@ -12,10 +12,15 @@
     "preview": "astro preview",
     "api": "npm --prefix api start",
     "astro": "astro",
-    "test": "node --test static.test.mjs",
+    "test": "node --test static.test.ts",
+    "typecheck": "tsc --noEmit && npm --prefix api run typecheck",
     "test:api": "npm --prefix api test"
   },
   "dependencies": {
     "astro": "^7.4.13"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
   }
 }

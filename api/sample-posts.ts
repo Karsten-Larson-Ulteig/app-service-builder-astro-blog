@@ -1,4 +1,6 @@
-export const samplePosts = [
+import type { Post } from "./types.ts";
+
+export const samplePosts: Post[] = [
   {
     id: "welcome-to-field-notes",
     title: "Welcome to Field Notes",

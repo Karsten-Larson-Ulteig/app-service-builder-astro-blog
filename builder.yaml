@@ -13,6 +13,6 @@ components:
     path: /api
     run:
       port: 8080
-      start: HOST=0.0.0.0 node server.mjs
+      start: HOST=0.0.0.0 node server.ts
       healthCheckPath: /api/health
       healthCheckStatusCodes: [200]

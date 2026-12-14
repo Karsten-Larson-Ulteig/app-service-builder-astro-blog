@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import { stripTypeScriptTypes } from "node:module";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import { runInNewContext } from "node:vm";
 
-let preview;
-let closed;
-let origin;
+let preview: ChildProcess;
+let closed: Promise<unknown>;
+let origin: string;
 
 before(async () => {
   preview = spawn(process.execPath, [
@@ -16,23 +17,23 @@ before(async () => {
     "preview", "--host", "127.0.0.1", "--port", "0",
   ], { cwd: new URL(".", import.meta.url), stdio: ["ignore", "pipe", "pipe"] });
   closed = new Promise((resolve) => preview.once("close", resolve));
-  origin = await new Promise((resolve, reject) => {
+  origin = await new Promise<string>((resolve, reject) => {
     let output = "";
     const timeout = setTimeout(() => reject(new Error(`Preview did not start: ${output}`)), 15000);
-    const finish = (error, url) => {
+    const finish = (error: Error | null, url?: string) => {
       clearTimeout(timeout);
       if (error) reject(error);
-      else resolve(url);
+      else resolve(url as string);
     };
     preview.once("error", (error) => finish(error));
     preview.once("close", (code) => finish(new Error(`Preview exited (${code}): ${output}`)));
-    const inspect = (chunk) => {
+    const inspect = (chunk: Buffer) => {
       output += stripVTControlCharacters(chunk.toString());
       const url = output.match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0];
       if (url) finish(null, url);
     };
-    preview.stdout.on("data", inspect);
-    preview.stderr.on("data", inspect);
+    preview.stdout?.on("data", inspect);
+    preview.stderr?.on("data", inspect);
   });
 });
 
@@ -44,12 +45,14 @@ after(async () => {
 test("production pages serve the blog shell and static assets", async () => {
   const response = await fetch(origin);
   assert.equal(response.status, 200);
-  assert.match(response.headers.get("content-type"), /text\/html/);
+  assert.match(response.headers.get("content-type") ?? "", /text\/html/);
   const html = await response.text();
   assert.match(html, /<h1[^>]*>Field Notes<\/h1>/);
   assert.match(html, /data-posts data-limit="3"/);
   assert.match(html, /href="\/blog\/"/);
   assert.match(html, /focus-visible|\/_astro\/.*\.css/);
+
+  assert.match(html, /<script type="module">/);
 
   const list = await (await fetch(new URL("/blog/", origin))).text();
   assert.match(list, /data-posts data-limit="50"/);
@@ -57,15 +60,10 @@ test("production pages serve the blog shell and static assets", async () => {
   assert.equal(detail.status, 200);
   assert.match(await detail.text(), /data-post /);
 
-  for (const [asset, type] of [
-    ["/assets/builder.svg", /image\/svg/],
-    ["/assets/blog.js", /javascript/],
-  ]) {
-    const result = await fetch(new URL(asset, origin));
-    assert.equal(result.status, 200);
-    assert.match(result.headers.get("content-type"), type);
-    assert.ok((await result.arrayBuffer()).byteLength > 0);
-  }
+  const logo = await fetch(new URL("/assets/builder.svg", origin));
+  assert.equal(logo.status, 200);
+  assert.match(logo.headers.get("content-type") ?? "", /image\/svg/);
+  assert.ok((await logo.arrayBuffer()).byteLength > 0);
   const health = await fetch(new URL("/health", origin));
   assert.equal(health.status, 200);
   assert.equal((await health.text()).trim(), "OK");
@@ -73,43 +71,56 @@ test("production pages serve the blog shell and static assets", async () => {
 });
 
 class FakeElement {
-  constructor(tag) {
+  tag: string;
+  children: FakeElement[] = [];
+  listeners: Record<string, () => void> = {};
+  dataset: Record<string, string> = {};
+  textContent?: string;
+  href?: string;
+  constructor(tag: string) {
     this.tag = tag;
-    this.children = [];
-    this.listeners = {};
-    this.dataset = {};
   }
-  append(...nodes) { this.children.push(...nodes); }
-  replaceChildren(...nodes) { this.children = nodes; }
-  addEventListener(event, callback) { this.listeners[event] = callback; }
-  text() {
+  append(...nodes: FakeElement[]) { this.children.push(...nodes); }
+  replaceChildren(...nodes: FakeElement[]) { this.children = nodes; }
+  addEventListener(event: string, callback: () => void) { this.listeners[event] = callback; }
+  text(): string {
     return [this.textContent ?? "", ...this.children.map((child) => child.text())].join(" ");
   }
-  find(tag) {
-    return this.children.flatMap((child) => [child.tag === tag ? child : null, ...child.find(tag)]).filter(Boolean);
+  find(tag: string): FakeElement[] {
+    return this.children
+      .flatMap((child) => [child.tag === tag ? child : null, ...child.find(tag)])
+      .filter((node): node is FakeElement => node !== null);
   }
 }
 
-async function runBlogScript({ lists = [], posts = [], search = "", respond }) {
-  const script = await readFile(new URL("./public/assets/blog.js", import.meta.url), "utf8");
+interface ScriptOptions {
+  lists?: FakeElement[];
+  posts?: FakeElement[];
+  search?: string;
+  respond: (path: string) => Response | Promise<Response>;
+}
+
+async function runBlogScript({ lists = [], posts = [], search = "", respond }: ScriptOptions) {
+  const source = await readFile(new URL("./src/scripts/blog.ts", import.meta.url), "utf8");
+  const script = stripTypeScriptTypes(source);
   const document = {
     title: "",
-    createElement: (tag) => new FakeElement(tag),
-    querySelectorAll: (selector) => (selector === "[data-posts]" ? lists : posts),
+    createElement: (tag: string) => new FakeElement(tag),
+    querySelectorAll: (selector: string) => (selector === "[data-posts]" ? lists : posts),
   };
-  const requests = [];
+  const requests: string[] = [];
   runInNewContext(script, {
     document,
     location: { search },
     URLSearchParams,
     AbortSignal,
-    fetch: async (path) => { requests.push(path); return respond(path); },
+    fetch: async (path: string) => { requests.push(path); return respond(path); },
   });
   await new Promise((resolve) => setTimeout(resolve, 0));
   return { document, requests };
 }
 
-const json = (payload, status = 200) => new Response(JSON.stringify(payload), { status });
+const json = (payload: unknown, status = 200) => new Response(JSON.stringify(payload), { status });
 
 test("blog script renders previews and offers a retry when the API fails", async () => {
   const list = new FakeElement("div");
@@ -138,7 +149,7 @@ test("blog script renders a post by slug and reports missing posts", async () =>
   });
   assert.deepEqual(requests, ["/api/posts/a-post"]);
   assert.equal(document.title, "A post | Field Notes");
-  assert.equal(post.find("p").filter((node) => /^(One|Two)$/.test(node.textContent)).length, 2);
+  assert.equal(post.find("p").filter((node) => /^(One|Two)$/.test(node.textContent ?? "")).length, 2);
 
   const missing = new FakeElement("article");
   await runBlogScript({ posts: [missing], search: "?slug=nope", respond: () => json({ error: "x" }, 404) });

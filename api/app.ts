@@ -1,6 +1,9 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { PostStore } from "./types.ts";
+
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-function send(response, status, payload, cacheControl = "no-store") {
+function send(response: ServerResponse, status: number, payload: unknown, cacheControl = "no-store"): void {
   const body = JSON.stringify(payload);
   response.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
@@ -10,20 +13,20 @@ function send(response, status, payload, cacheControl = "no-store") {
   response.end(body);
 }
 
-function parseLimit(value) {
+function parseLimit(value: string | null): number | undefined {
   if (value === null) return 20;
   if (!/^\d+$/.test(value)) return undefined;
   const limit = Number(value);
   return limit >= 1 && limit <= 50 ? limit : undefined;
 }
 
-export function createHandler(store) {
-  return async (request, response) => {
+export function createHandler(store: PostStore) {
+  return async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     if (request.method !== "GET" && request.method !== "HEAD") {
       response.setHeader("allow", "GET, HEAD");
       return send(response, 405, { error: "Method not allowed." });
     }
-    const url = new URL(request.url, "http://localhost");
+    const url = new URL(request.url ?? "/", "http://localhost");
     const path = url.pathname.replace(/\/+$/, "") || "/";
     try {
       if (path === "/api/health") {
@@ -46,7 +49,8 @@ export function createHandler(store) {
       }
       return send(response, 404, { error: "Not found." });
     } catch (error) {
-      console.error(`Request failed: ${error?.code ?? error?.statusCode ?? error?.name ?? "error"}`);
+      const { code, statusCode, name } = (error ?? {}) as { code?: unknown; statusCode?: unknown; name?: unknown };
+      console.error(`Request failed: ${code ?? statusCode ?? name ?? "error"}`);
       return send(response, 500, { error: "Unable to load posts." });
     }
   };

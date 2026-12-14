@@ -7,12 +7,17 @@
     "node": ">=24.15.0"
   },
   "scripts": {
-    "start": "node server.mjs",
+    "start": "node server.ts",
     "test": "node --test",
-    "seed": "node scripts/seed.mjs"
+    "typecheck": "tsc -p .",
+    "seed": "node scripts/seed.ts"
   },
   "dependencies": {
     "@azure/cosmos": "^4.10.3",
     "@azure/identity": "^4.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
   }
 }

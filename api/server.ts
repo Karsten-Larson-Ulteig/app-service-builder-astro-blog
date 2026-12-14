@@ -1,8 +1,8 @@
 import { createServer } from "node:http";
 import { AzureCliCredential, ManagedIdentityCredential } from "@azure/identity";
-import { createHandler } from "./app.mjs";
-import { cosmosStore, DEFAULT_TENANT_ID, getContainer, memoryStore } from "./cosmos.mjs";
-import { samplePosts } from "./sample-posts.mjs";
+import { createHandler } from "./app.ts";
+import { cosmosStore, DEFAULT_TENANT_ID, getContainer, memoryStore } from "./cosmos.ts";
+import { samplePosts } from "./sample-posts.ts";
 
 const endpoint = process.env.COSMOS_ENDPOINT;
 const store = endpoint

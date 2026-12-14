@@ -1,6 +1,6 @@
 import { AzureCliCredential } from "@azure/identity";
-import { cosmosStore, DEFAULT_TENANT_ID, getContainer } from "../cosmos.mjs";
-import { samplePosts } from "../sample-posts.mjs";
+import { cosmosStore, DEFAULT_TENANT_ID, getContainer } from "../cosmos.ts";
+import { samplePosts } from "../sample-posts.ts";
 
 const endpoint = process.env.COSMOS_ENDPOINT;
 if (!endpoint) {
