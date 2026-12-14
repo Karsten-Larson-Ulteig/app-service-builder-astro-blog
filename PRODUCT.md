@@ -1,11 +1,8 @@
-# Astro hello-world sample
+# App Service Builder Blog
 
-This sample demonstrates a single Astro page compiled to static HTML and deployed
-through App Service Builder. Its audience is a developer starting a small static site.
+A blog built with Astro and deployed through App Service Builder. Static pages at `/` show the
+three latest posts, a full post list and a post detail view. Posts are read from Azure Cosmos DB for
+NoSQL by a small read-only Node.js API at `/api` that authenticates with the app's managed identity.
 
-The root greeting, official framework identity and documentation links are the core
-experience. The inline health control checks a published static file. Source customization
-is performed in the user's fork and requires a new Builder deployment.
-
-There is no runtime application server, external service, telemetry, credential collection,
-counter or in-browser source editor. Local screenshots do not establish hosted qualification.
+There is no authoring UI, comments, visitor accounts, telemetry or in-browser editing. Posts are
+managed directly in Cosmos DB (or seeded with the API's seed script).

@@ -10,8 +10,10 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "api": "npm --prefix api start",
     "astro": "astro",
-    "test": "node --test"
+    "test": "node --test static.test.mjs",
+    "test:api": "npm --prefix api test"
   },
   "dependencies": {
     "astro": "^7.4.13"

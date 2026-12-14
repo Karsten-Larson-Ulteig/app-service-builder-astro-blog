@@ -4,3 +4,15 @@ components:
     platform: nodejs
     platformVersion: "24"
     output: dist
+    path: /
+  - name: api
+    role: web
+    platform: nodejs
+    platformVersion: "24"
+    rootDirectory: api
+    path: /api
+    run:
+      port: 8080
+      start: HOST=0.0.0.0 node server.mjs
+      healthCheckPath: /api/health
+      healthCheckStatusCodes: [200]

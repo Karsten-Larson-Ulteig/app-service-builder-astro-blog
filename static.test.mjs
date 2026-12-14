@@ -41,64 +41,107 @@ after(async () => {
   if (closed) await closed;
 });
 
-test("production root serves the greeting, official assets and inline health", async () => {
+test("production pages serve the blog shell and static assets", async () => {
   const response = await fetch(origin);
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type"), /text\/html/);
   const html = await response.text();
-  assert.match(html, /Hello\./);
-  assert.match(html, /Astro sample for App Service Builder/);
-  assert.match(html, /https:\/\/docs\.astro\.build\//);
+  assert.match(html, /<h1[^>]*>App Service Builder Blog<\/h1>/);
+  assert.match(html, /data-posts data-limit="3"/);
+  assert.match(html, /href="\/blog\/"/);
   assert.match(html, /https:\/\/builder\.appservice\.azure\.com\/docs\//);
-  assert.match(html, /data-health-check/);
-  assert.match(html, /id="health-status" role="status"/);
-  assert.match(html, /src\/pages\/index\.astro/);
-  assert.doesNotMatch(html, /href="\/health"|\/demo|Interaction count/);
+  assert.match(html, /focus-visible|\/_astro\/.*\.css/);
+
+  const list = await (await fetch(new URL("/blog/", origin))).text();
+  assert.match(list, /data-posts data-limit="50"/);
+  const detail = await fetch(new URL("/blog/post/", origin));
+  assert.equal(detail.status, 200);
+  assert.match(await detail.text(), /data-post /);
+
   for (const [asset, type] of [
     ["/assets/builder.svg", /image\/svg/],
-    ["/assets/astro.svg", /image\/svg/],
-    ["/assets/health.js", /javascript/],
+    ["/assets/blog.js", /javascript/],
   ]) {
-    assert.ok(asset);
     const result = await fetch(new URL(asset, origin));
     assert.equal(result.status, 200);
     assert.match(result.headers.get("content-type"), type);
     assert.ok((await result.arrayBuffer()).byteLength > 0);
   }
-  assert.match(html, /focus-visible/);
   const health = await fetch(new URL("/health", origin));
   assert.equal(health.status, 200);
-  assert.equal(await health.text(), "OK\n");
-  for (const path of ["/demo", "/missing"]) {
-    assert.equal((await fetch(new URL(path, origin))).status, 404);
-  }
+  assert.equal((await health.text()).trim(), "OK");
+  assert.equal((await fetch(new URL("/missing", origin))).status, 404);
 });
 
-test("static health reports failures and permits a real retry", async () => {
-  const script = await readFile(new URL("./public/assets/health.js", import.meta.url), "utf8");
-  for (const failure of [
-    () => new Response("Unavailable", { status: 503 }),
-    () => new Response("<html>Wrong route</html>"),
-    () => { throw new TypeError("Network unavailable"); },
-  ]) {
-    let click;
-    let attempt = 0;
-    const button = { addEventListener: (_event, callback) => { click = callback; } };
-    const status = { textContent: "" };
-    runInNewContext(script, {
-      document: { querySelector: (selector) => selector === "[data-health-check]" ? button : status },
-      AbortSignal,
-      fetch: async (path, options) => {
-        assert.equal(path, "/health");
-        assert.equal(options.cache, "no-store");
-        return attempt++ === 0 ? failure() : new Response("OK\n");
-      },
-    });
-    await click();
-    assert.equal(button.disabled, false);
-    assert.match(status.textContent, /failed.*Retry/);
-    await click();
-    assert.equal(button.disabled, false);
-    assert.match(status.textContent, /responded successfully.*not a server or dependency readiness check/);
+class FakeElement {
+  constructor(tag) {
+    this.tag = tag;
+    this.children = [];
+    this.listeners = {};
+    this.dataset = {};
   }
+  append(...nodes) { this.children.push(...nodes); }
+  replaceChildren(...nodes) { this.children = nodes; }
+  addEventListener(event, callback) { this.listeners[event] = callback; }
+  text() {
+    return [this.textContent ?? "", ...this.children.map((child) => child.text())].join(" ");
+  }
+  find(tag) {
+    return this.children.flatMap((child) => [child.tag === tag ? child : null, ...child.find(tag)]).filter(Boolean);
+  }
+}
+
+async function runBlogScript({ lists = [], posts = [], search = "", respond }) {
+  const script = await readFile(new URL("./public/assets/blog.js", import.meta.url), "utf8");
+  const document = {
+    title: "",
+    createElement: (tag) => new FakeElement(tag),
+    querySelectorAll: (selector) => (selector === "[data-posts]" ? lists : posts),
+  };
+  const requests = [];
+  runInNewContext(script, {
+    document,
+    location: { search },
+    URLSearchParams,
+    AbortSignal,
+    fetch: async (path) => { requests.push(path); return respond(path); },
+  });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return { document, requests };
+}
+
+const json = (payload, status = 200) => new Response(JSON.stringify(payload), { status });
+
+test("blog script renders previews and offers a retry when the API fails", async () => {
+  const list = new FakeElement("div");
+  list.dataset.limit = "3";
+  let attempt = 0;
+  const { requests } = await runBlogScript({
+    lists: [list],
+    respond: () => attempt++ === 0
+      ? json({ error: "x" }, 500)
+      : json({ posts: [{ id: "a-post", title: "A post", summary: "Sum", author: "Me", publishedAt: "2026-12-01T00:00:00Z" }] }),
+  });
+  assert.deepEqual(requests, ["/api/posts?limit=3"]);
+  assert.match(list.text(), /could not be loaded/);
+  list.find("button")[0].listeners.click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.match(list.text(), /A post/);
+  assert.equal(list.find("a")[0].href, "/blog/post/?slug=a-post");
+});
+
+test("blog script renders a post by slug and reports missing posts", async () => {
+  const post = new FakeElement("article");
+  const { document, requests } = await runBlogScript({
+    posts: [post],
+    search: "?slug=a-post",
+    respond: () => json({ post: { id: "a-post", title: "A post", body: "One\n\nTwo", publishedAt: "2026-12-01T00:00:00Z" } }),
+  });
+  assert.deepEqual(requests, ["/api/posts/a-post"]);
+  assert.equal(document.title, "A post | App Service Builder Blog");
+  assert.equal(post.find("p").filter((node) => /^(One|Two)$/.test(node.textContent)).length, 2);
+
+  const missing = new FakeElement("article");
+  await runBlogScript({ posts: [missing], search: "?slug=nope", respond: () => json({ error: "x" }, 404) });
+  assert.match(missing.text(), /Post not found/);
 });

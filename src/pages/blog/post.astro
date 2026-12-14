@@ -1,0 +1,14 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Post | App Service Builder Blog"
+  description="A post on the App Service Builder Blog."
+  current="blog"
+>
+  <article class="post" data-post aria-live="polite">
+    <p class="state">Loading post...</p>
+  </article>
+  <p class="back"><a href="/blog/">&larr; All posts</a></p>
+</BaseLayout>

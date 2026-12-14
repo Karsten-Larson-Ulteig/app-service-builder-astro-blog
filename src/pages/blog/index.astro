@@ -1,0 +1,19 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="All posts | App Service Builder Blog"
+  description="Every post on the App Service Builder Blog, newest first."
+  current="blog"
+>
+  <section class="page-heading" aria-labelledby="all-heading">
+    <h1 id="all-heading">All posts</h1>
+    <p class="lede">Newest first.</p>
+  </section>
+  <section class="posts-section" aria-label="Posts">
+    <div data-posts data-limit="50" aria-live="polite">
+      <p class="state">Loading posts...</p>
+    </div>
+  </section>
+</BaseLayout>
