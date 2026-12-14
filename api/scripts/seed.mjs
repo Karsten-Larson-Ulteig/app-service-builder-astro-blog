@@ -13,10 +13,7 @@ const store = cosmosStore(
   process.env.BLOG_TENANT_ID ?? DEFAULT_TENANT_ID,
 );
 
-let created = 0;
 for (const post of samplePosts) {
-  if (await store.has(post.id)) continue;
   await store.upsert({ ...post, published: true });
-  created += 1;
 }
-console.log(`Seeded ${created} missing post(s); ${samplePosts.length - created} already existed.`);
+console.log(`Upserted ${samplePosts.length} sample post(s).`);

@@ -36,11 +36,12 @@ export function cosmosStore(container, tenantId = DEFAULT_TENANT_ID) {
     async get(slug) {
       const { resource } = await container.item(slug, tenantId).read();
       if (!resource || resource.published === false) return undefined;
-      const { _rid, _self, _etag, _attachments, _ts, TenantId, ...post } = resource;
+      const { _rid, _self, _etag, _attachments, _ts, TenantId, blogId, ...post } = resource;
       return post;
     },
     async upsert(post) {
-      await container.items.upsert({ ...post, TenantId: tenantId });
+      // The container has a unique key on /blogId, so each post needs its own value.
+      await container.items.upsert({ ...post, blogId: post.id, TenantId: tenantId });
     },
     async has(slug) {
       const { resource } = await container.item(slug, tenantId).read();
