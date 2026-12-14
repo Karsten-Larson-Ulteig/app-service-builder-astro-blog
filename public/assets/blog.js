@@ -50,7 +50,7 @@
       const list = element("ul", { className: "post-list" });
       for (const post of posts) {
         const title = element("h3", {}, element("a", { href: postHref(post.id), textContent: post.title }));
-        const item = element("li", {}, metaLine(post), title, element("p", { className: "summary", textContent: post.summary ?? "" }));
+        const item = element("li", {}, metaLine(post), title, element("p", { className: "summary", textContent: post.summary ?? "" }), element("p", { className: "more" }, element("a", { href: postHref(post.id), textContent: "Read article \u2192" })));
         list.append(item);
       }
       target.replaceChildren(list);
